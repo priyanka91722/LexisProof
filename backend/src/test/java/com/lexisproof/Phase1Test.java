@@ -30,6 +30,9 @@ class Phase1Test {
       return (system, user) -> "[{\"kind\":\"EVENT\",\"value\":\"sighting\",\"quote\":\"I saw him at 9pm\"},{\"kind\":\"PERSON\",\"value\":\"X\",\"quote\":\"never written\"}]";
     }
   }
+  @TestConfiguration static class FakeSpeech {
+    @org.springframework.context.annotation.Bean Transcriber transcriber() { return (name, data) -> java.util.List.of(); }
+  }
   @Autowired MockMvc mvc; @Autowired com.fasterxml.jackson.databind.ObjectMapper json; @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
   String register(String email) throws Exception {

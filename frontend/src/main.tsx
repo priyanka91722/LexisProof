@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, Case, Evidence } from "./api";
+import { Media } from "./Media";
 import { Analysis } from "./Analysis";
 import "./index.css";
 
@@ -115,6 +116,7 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
             })}>Verify hash</button>
             <span role="status">{checks[e.id]}</span>
           </div>
+          <Media id={e.id} type={e.type} owner={owner} />
         </li>)}
       </ol>
       <Analysis caseId={c.id} owner={owner} />

@@ -76,7 +76,9 @@ class EvidenceController {
     var e = new Evidence(); e.caseId=id; e.filename=name; e.type=type; e.size=data.length; e.sha256=Audit.sha256(data);
     e.storageKey=id+"/"+e.id; e.uploadedBy=Access.uid(j);
     storage.put(e.storageKey, data); repo.save(e); audit.log(id, e.uploadedBy, "EVIDENCE_UPLOADED", name+" "+e.sha256);
-    if (!Set.of("MP3","WAV").contains(type)) { repo.flush(); jobs.enqueue(id, e.id, "EXTRACT"); }
+    repo.flush();
+    if (Set.of("JPG","PNG").contains(type)) jobs.enqueue(id, e.id, "IMAGE");
+    jobs.enqueue(id, e.id, Set.of("MP3","WAV").contains(type) ? "TRANSCRIBE" : "EXTRACT");
     return e;
   }
   @PostMapping("/evidence/{id}/verify") Map<String,Object> verify(@PathVariable UUID id, @AuthenticationPrincipal Jwt j) {
