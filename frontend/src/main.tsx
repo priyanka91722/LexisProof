@@ -1,0 +1,140 @@
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { api, Case, Evidence } from "./api";
+import "./index.css";
+
+/** Runs an action and tracks its busy and error state. */
+function useAction() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = useCallback(async (fn: () => Promise<void>) => {
+    setBusy(true); setError("");
+    try { await fn(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  }, []);
+  return { busy, error, run };
+}
+const Status = ({ busy, error }: { busy: boolean; error: string }) => (
+  <p role="status" className={error ? "text-red-700" : "text-slate-600"}>{error || (busy ? "Working… the server can take a minute to wake." : "")}</p>
+);
+const field = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
+
+function Login({ done }: { done: () => void }) {
+  const [isNew, setNew] = useState(false);
+  const a = useAction();
+  return (
+    <form className="mx-auto max-w-sm space-y-3" onSubmit={e => { const f = field(e); a.run(async () => {
+      const r = await (await api(isNew ? "/auth/register" : "/auth/login", "POST", f)).json();
+      sessionStorage.setItem("token", r.token); done();
+    }); }}>
+      <h2 className="text-xl font-semibold">{isNew ? "Create account" : "Sign in"}</h2>
+      <label className="block">Email<input name="email" type="email" required /></label>
+      <label className="block">Password<input name="password" type="password" minLength={8} required /></label>
+      <button disabled={a.busy}>{isNew ? "Create account" : "Sign in"}</button>{" "}
+      <button type="button" className="plain" onClick={() => setNew(!isNew)}>{isNew ? "I have an account" : "New here"}</button>
+      <Status {...a} />
+    </form>
+  );
+}
+
+function Cases({ open }: { open: (c: Case) => void }) {
+  const [list, setList] = useState<Case[]>();
+  const a = useAction();
+  const load = useCallback(() => a.run(async () => setList(await (await api("/cases")).json())), [a.run]);
+  useEffect(() => { load(); }, [load]);
+  return (
+    <section className="space-y-4">
+      <h2 className="text-xl font-semibold">Your cases</h2>
+      <form className="flex gap-2" onSubmit={e => { const form = e.currentTarget, f = field(e); a.run(async () => {
+        await api("/cases", "POST", f); form.reset(); await load(); }); }}>
+        <input name="title" required aria-label="Case title" placeholder="Case title" />
+        <button className="shrink-0" disabled={a.busy}>Create case</button>
+      </form>
+      <Status {...a} />
+      {list?.length === 0 && <p>No cases yet. Create one to start adding evidence.</p>}
+      <ul className="divide-y divide-slate-300 bg-white">
+        {list?.map(c => <li key={c.id}><button className="plain flex w-full justify-between border-0" onClick={() => open(c)}>
+          <span>{c.title}</span><span className="text-slate-500">{c.status === "ARCHIVED" ? "Archived" : ""}</span></button></li>)}
+      </ul>
+    </section>
+  );
+}
+
+function CaseView({ initial, me, back }: { initial: Case; me: string; back: () => void }) {
+  const [c, setCase] = useState(initial);
+  const [items, setItems] = useState<Evidence[]>();
+  const [checks, setChecks] = useState<Record<string, string>>({});
+  const a = useAction();
+  const owner = c.ownerId === me;
+  const load = useCallback(() => a.run(async () => setItems(await (await api(`/cases/${c.id}/evidence`)).json())), [a.run, c.id]);
+  useEffect(() => { load(); }, [load]);
+
+  const download = (e: Evidence) => a.run(async () => {
+    const url = URL.createObjectURL(await (await api(`/evidence/${e.id}/file`)).blob());
+    const link = Object.assign(document.createElement("a"), { href: url, download: e.filename });
+    link.click(); URL.revokeObjectURL(url);
+  });
+
+  return (
+    <section className="space-y-4">
+      <button className="plain" onClick={back}>Back to cases</button>
+      <h2 className="text-2xl font-semibold">{c.title}{c.status === "ARCHIVED" && " (archived)"}</h2>
+      {owner && c.status !== "ARCHIVED" && <>
+        <label className="block border-2 border-dashed border-slate-400 bg-white p-4">
+          Add evidence (PDF, DOCX, TXT, JPG, PNG, MP3, WAV, up to 20 MB)
+          <input type="file" disabled={a.busy} accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.mp3,.wav" onChange={e => {
+            const input = e.target, file = input.files?.[0]; if (!file) return;
+            const data = new FormData(); data.append("file", file);
+            a.run(async () => { await api(`/cases/${c.id}/evidence`, "POST", data); input.value = ""; await load(); });
+          }} />
+        </label>
+        <form className="flex flex-wrap gap-2" onSubmit={e => { const f = field(e); a.run(async () =>
+          setCase(await (await api(`/cases/${c.id}`, "PATCH", { ...f, description: c.description })).json())); }}>
+          <input name="title" required aria-label="New title" defaultValue={c.title} className="max-w-xs" />
+          <button className="plain">Rename</button>
+          <button type="button" className="plain" onClick={() => a.run(async () =>
+            setCase(await (await api(`/cases/${c.id}/archive`, "POST")).json()))}>Archive case</button>
+        </form>
+        <form className="flex gap-2" onSubmit={e => { const form = e.currentTarget, f = field(e); a.run(async () => {
+          await api(`/cases/${c.id}/members`, "POST", f); form.reset(); }); }}>
+          <input name="email" type="email" required aria-label="Email to share with" placeholder="Share with (email)" />
+          <button className="plain shrink-0">Share</button>
+        </form>
+      </>}
+      <Status {...a} />
+      {items?.length === 0 && <p>No evidence in this case yet.</p>}
+      <ol className="space-y-2">
+        {items?.map((e, i) => <li key={e.id} className="border-l-8 border-amber-400 bg-white p-3">
+          <p className="font-semibold">Exhibit {i + 1}: <span className="break-all">{e.filename}</span></p>
+          <p className="break-all text-sm text-slate-600">{e.type}, {Math.ceil(e.size / 1024)} KB, SHA-256 {e.sha256}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button className="plain" onClick={() => download(e)}>Download</button>
+            <button className="plain" onClick={() => a.run(async () => {
+              const r = await (await api(`/evidence/${e.id}/verify`, "POST")).json();
+              setChecks(s => ({ ...s, [e.id]: r.match ? "Hash matches the upload." : "Hash does not match the upload." }));
+            })}>Verify hash</button>
+            <span role="status">{checks[e.id]}</span>
+          </div>
+        </li>)}
+      </ol>
+    </section>
+  );
+}
+
+function App() {
+  const [token, setToken] = useState(sessionStorage.getItem("token"));
+  const [open, setOpen] = useState<Case>();
+  const me = token ? JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub as string : "";
+  return (
+    <main className="mx-auto max-w-3xl space-y-6 p-4">
+      <header className="flex items-center justify-between border-b-4 border-blue-950 pb-2">
+        <h1 className="font-serif text-3xl">LexisProof</h1>
+        {token && <button className="plain" onClick={() => { sessionStorage.clear(); setToken(null); setOpen(undefined); }}>Sign out</button>}
+      </header>
+      <p className="bg-amber-100 p-2 text-sm">Demo system. Use synthetic files only, never real case files. It assists review and does not decide authenticity, admissibility or guilt.</p>
+      {!token ? <Login done={() => setToken(sessionStorage.getItem("token"))} />
+        : open ? <CaseView initial={open} me={me} back={() => setOpen(undefined)} />
+        : <Cases open={setOpen} />}
+    </main>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

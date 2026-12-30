@@ -1,0 +1,6 @@
+@import "tailwindcss";
+body { @apply bg-slate-100 text-slate-900; }
+input, textarea { @apply w-full rounded border border-slate-400 bg-white px-3 py-2; }
+button { @apply rounded bg-blue-950 px-4 py-2 text-white disabled:opacity-50; }
+button.plain { @apply border border-slate-400 bg-white text-slate-900; }
+:focus-visible { @apply outline-2 outline-offset-2 outline-amber-500; }
