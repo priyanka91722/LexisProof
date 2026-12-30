@@ -1,0 +1,3 @@
+create table jobs(id uuid primary key, case_id uuid not null references cases, evidence_id uuid not null references evidence, kind text not null, status text not null, attempts int not null default 0, error text, created_at timestamptz not null default now());
+create table segments(id uuid primary key, evidence_id uuid not null references evidence, page int, position int not null, original_text text not null);
+create table facts(id uuid primary key, case_id uuid not null references cases, segment_id uuid not null references segments on delete cascade, kind text not null, value text not null, quote text not null, char_start int not null, event_date date, date_precision text not null);

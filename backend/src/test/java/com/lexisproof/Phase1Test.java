@@ -24,6 +24,12 @@ class Phase1Test {
       return new Storage() { public void put(String k, byte[] d) { map.put(k,d); } public byte[] get(String k) { return map.get(k); } };
     }
   }
+  @TestConfiguration static class FakeModel {
+    // one real quote and one invented quote: only the real one may be saved
+    @org.springframework.context.annotation.Bean Llm llm() {
+      return (system, user) -> "[{\"kind\":\"EVENT\",\"value\":\"sighting\",\"quote\":\"I saw him at 9pm\"},{\"kind\":\"PERSON\",\"value\":\"X\",\"quote\":\"never written\"}]";
+    }
+  }
   @Autowired MockMvc mvc; @Autowired com.fasterxml.jackson.databind.ObjectMapper json; @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
   String register(String email) throws Exception {
@@ -41,6 +47,8 @@ class Phase1Test {
     var fake = new org.springframework.mock.web.MockMultipartFile("file","s.pdf","application/pdf","not a pdf".getBytes());
     mvc.perform(multipart("/api/cases/"+id+"/evidence").file(good).header("Authorization",a)).andExpect(status().isOk());
     mvc.perform(multipart("/api/cases/"+id+"/evidence").file(fake).header("Authorization",a)).andExpect(status().isUnsupportedMediaType());
+    for (int i=0; i<100 && jdbc.queryForObject("select count(*) from jobs where status='DONE'", Integer.class)<2; i++) Thread.sleep(200);
+    assertEquals(1, jdbc.queryForObject("select count(*) from facts", Integer.class));
     assertThrows(Exception.class, () -> jdbc.update("delete from audit_log"));
   }
 }

@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, Case, Evidence } from "./api";
+import { Analysis } from "./Analysis";
 import "./index.css";
 
 /** Runs an action and tracks its busy and error state. */
@@ -116,6 +117,7 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
           </div>
         </li>)}
       </ol>
+      <Analysis caseId={c.id} owner={owner} />
     </section>
   );
 }

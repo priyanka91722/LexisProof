@@ -62,8 +62,8 @@ class FileTypes {
 
 @RestController @RequestMapping("/api")
 class EvidenceController {
-  private final EvidenceRepo repo; private final Storage storage; private final Access access; private final Audit audit;
-  EvidenceController(EvidenceRepo r, Storage s, Access a, Audit au) { repo=r; storage=s; access=a; audit=au; }
+  private final EvidenceRepo repo; private final Storage storage; private final Access access; private final Audit audit; private final Jobs jobs;
+  EvidenceController(EvidenceRepo r, Storage s, Access a, Audit au, Jobs jb) { repo=r; storage=s; access=a; audit=au; jobs=jb; }
 
   @GetMapping("/cases/{id}/evidence") List<Evidence> list(@PathVariable UUID id, @AuthenticationPrincipal Jwt j) { access.check(id,j,false); return repo.findByCaseIdOrderByUploadedAt(id); }
 
@@ -75,7 +75,9 @@ class EvidenceController {
     if (type==null) throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported file, or content does not match the extension");
     var e = new Evidence(); e.caseId=id; e.filename=name; e.type=type; e.size=data.length; e.sha256=Audit.sha256(data);
     e.storageKey=id+"/"+e.id; e.uploadedBy=Access.uid(j);
-    storage.put(e.storageKey, data); repo.save(e); audit.log(id, e.uploadedBy, "EVIDENCE_UPLOADED", name+" "+e.sha256); return e;
+    storage.put(e.storageKey, data); repo.save(e); audit.log(id, e.uploadedBy, "EVIDENCE_UPLOADED", name+" "+e.sha256);
+    if (!Set.of("MP3","WAV").contains(type)) { repo.flush(); jobs.enqueue(id, e.id, "EXTRACT"); }
+    return e;
   }
   @PostMapping("/evidence/{id}/verify") Map<String,Object> verify(@PathVariable UUID id, @AuthenticationPrincipal Jwt j) {
     var e = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

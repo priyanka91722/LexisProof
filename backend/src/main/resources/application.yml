@@ -1,4 +1,9 @@
 spring:
+  ai:
+    openai:
+      api-key: ${GEMINI_API_KEY:unset}
+      base-url: https://generativelanguage.googleapis.com/v1beta/openai
+      chat: {completions-path: /chat/completions, options: {model: "${LLM_MODEL:gemini-3.5-flash-lite}", temperature: 0}}
   datasource: {url: "${DB_URL}", username: "${DB_USER}", password: "${DB_PASSWORD}"}
   jpa: {hibernate: {ddl-auto: validate}, open-in-view: false}
   servlet: {multipart: {max-file-size: 20MB, max-request-size: 21MB}}
