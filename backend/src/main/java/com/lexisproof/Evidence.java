@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 @Entity @Table(name="evidence") class Evidence { @Id public UUID id = UUID.randomUUID(); public UUID caseId; public String filename; public String type; public long size;
-  @Column(columnDefinition="bpchar") public String sha256; public String storageKey; public UUID uploadedBy; public Instant uploadedAt=Instant.now(); }
+  @Column(columnDefinition="bpchar") public String sha256; public String storageKey; public UUID uploadedBy; public Instant uploadedAt=Instant.now(); public boolean witnessStatement; }
 interface EvidenceRepo extends JpaRepository<Evidence,UUID> { List<Evidence> findByCaseIdOrderByUploadedAt(UUID caseId); }
 
 interface Storage { void put(String key, byte[] data); byte[] get(String key); }
@@ -80,6 +80,14 @@ class EvidenceController {
     if (Set.of("JPG","PNG").contains(type)) jobs.enqueue(id, e.id, "IMAGE");
     jobs.enqueue(id, e.id, Set.of("MP3","WAV").contains(type) ? "TRANSCRIBE" : "EXTRACT");
     return e;
+  }
+  @PatchMapping("/evidence/{id}") @Transactional
+  Evidence mark(@PathVariable UUID id, @RequestBody Map<String,Boolean> body, @AuthenticationPrincipal Jwt j) {
+    var e = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    access.check(e.caseId,j,true);
+    e.witnessStatement = Boolean.TRUE.equals(body.get("witnessStatement"));
+    audit.log(e.caseId, Access.uid(j), "STATEMENT_FLAG", e.filename+" "+e.witnessStatement);
+    return repo.save(e);
   }
   @PostMapping("/evidence/{id}/verify") Map<String,Object> verify(@PathVariable UUID id, @AuthenticationPrincipal Jwt j) {
     var e = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

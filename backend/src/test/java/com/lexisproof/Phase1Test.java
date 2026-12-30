@@ -27,7 +27,9 @@ class Phase1Test {
   @TestConfiguration static class FakeModel {
     // one real quote and one invented quote: only the real one may be saved
     @org.springframework.context.annotation.Bean Llm llm() {
-      return (system, user) -> "[{\"kind\":\"EVENT\",\"value\":\"sighting\",\"quote\":\"I saw him at 9pm\"},{\"kind\":\"PERSON\",\"value\":\"X\",\"quote\":\"never written\"}]";
+      return (system, user) -> system.contains("contradict")
+        ? "[{\"a\":1,\"quoteA\":\"I saw him at 9pm\",\"b\":2,\"quoteB\":\"He was not there\",\"reason\":\"r\",\"confidence\":0.9},{\"a\":1,\"quoteA\":\"invented\",\"b\":2,\"quoteB\":\"invented\",\"reason\":\"r\",\"confidence\":0.9}]"
+        : "[{\"kind\":\"EVENT\",\"value\":\"sighting\",\"quote\":\"I saw him at 9pm\"},{\"kind\":\"PERSON\",\"value\":\"X\",\"quote\":\"never written\"}]";
     }
   }
   @TestConfiguration static class FakeSpeech {
@@ -41,6 +43,10 @@ class Phase1Test {
     return "Bearer " + json.readTree(res.getResponse().getContentAsString()).get("token").asText();
   }
 
+  void idle() throws Exception {
+    for (int i=0; i<100 && jdbc.queryForObject("select count(*) from jobs where status in ('QUEUED','RUNNING')", Integer.class)>0; i++) Thread.sleep(200);
+  }
+
   @Test void ownershipUploadAndAudit() throws Exception {
     var a = register("a@example.com"); var b = register("b@example.com");
     var res = mvc.perform(post("/api/cases").header("Authorization",a).contentType("application/json").content("{\"title\":\"Sample\"}")).andExpect(status().isOk()).andReturn();
@@ -52,6 +58,14 @@ class Phase1Test {
     mvc.perform(multipart("/api/cases/"+id+"/evidence").file(fake).header("Authorization",a)).andExpect(status().isUnsupportedMediaType());
     for (int i=0; i<100 && jdbc.queryForObject("select count(*) from jobs where status='DONE'", Integer.class)<2; i++) Thread.sleep(200);
     assertEquals(1, jdbc.queryForObject("select count(*) from facts", Integer.class));
+    var second = new org.springframework.mock.web.MockMultipartFile("file","t.txt","text/plain","He was not there at 9pm".getBytes());
+    mvc.perform(multipart("/api/cases/"+id+"/evidence").file(second).header("Authorization",a)).andExpect(status().isOk());
+    idle();
+    for (var evidenceId : jdbc.queryForList("select id from evidence", java.util.UUID.class))
+      mvc.perform(patch("/api/evidence/"+evidenceId).header("Authorization",a).contentType("application/json").content("{\"witnessStatement\":true}")).andExpect(status().isOk());
+    mvc.perform(post("/api/cases/"+id+"/analyze").header("Authorization",a)).andExpect(status().isOk());
+    idle();
+    assertEquals(1, jdbc.queryForObject("select count(*) from contradictions", Integer.class));
     assertThrows(Exception.class, () -> jdbc.update("delete from audit_log"));
   }
 }

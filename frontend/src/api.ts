@@ -1,6 +1,6 @@
 const BASE = (import.meta.env.VITE_API_URL ?? "http://localhost:8080") + "/api";
 export type Case = { id: string; ownerId: string; title: string; description: string | null; status: string };
-export type Evidence = { id: string; filename: string; type: string; size: number; sha256: string };
+export type Evidence = { id: string; filename: string; type: string; size: number; sha256: string; witnessStatement: boolean };
 
 export async function api(path: string, method = "GET", body?: object): Promise<Response> {
   const token = sessionStorage.getItem("token");

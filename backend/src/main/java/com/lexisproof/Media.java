@@ -31,6 +31,7 @@ class MediaController {
     if (text.isEmpty() || text.length() > 6000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     db.update("update segments set edited_text=? where id=?", text, id); // original_text is never changed
     db.update("delete from facts where segment_id=?", id);
+    db.update("delete from contradictions where segment_a=? or segment_b=?", id, id);
     audit.log(e.caseId, Access.uid(jwt), "TRANSCRIPT_EDITED", e.filename + " segment " + id);
     jobs.enqueue(e.caseId, e.id, "FACTS");
   }

@@ -115,6 +115,10 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
               setChecks(s => ({ ...s, [e.id]: r.match ? "Hash matches the upload." : "Hash does not match the upload." }));
             })}>Verify hash</button>
             <span role="status">{checks[e.id]}</span>
+            {owner && !["JPG", "PNG"].includes(e.type) && <label className="flex items-center gap-1">
+              <input type="checkbox" className="w-auto" checked={e.witnessStatement} onChange={x => { const witnessStatement = x.target.checked;
+                a.run(async () => { await api(`/evidence/${e.id}`, "PATCH", { witnessStatement }); await load(); }); }} />
+              Witness statement</label>}
           </div>
           <Media id={e.id} type={e.type} owner={owner} />
         </li>)}
