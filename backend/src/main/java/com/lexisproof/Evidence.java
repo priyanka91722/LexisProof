@@ -84,4 +84,14 @@ class EvidenceController {
     audit.log(e.caseId, Access.uid(j), "HASH_VERIFIED", e.filename+" match="+match);
     return Map.of("match", match, "sha256", e.sha256);
   }
+
+  @GetMapping("/evidence/{id}/file")
+  org.springframework.http.ResponseEntity<byte[]> file(@PathVariable UUID id, @AuthenticationPrincipal Jwt j) {
+    var e = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    access.check(e.caseId,j,false);
+    return org.springframework.http.ResponseEntity.ok()
+      .contentType(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM)
+      .header("Content-Disposition", org.springframework.http.ContentDisposition.attachment().filename(e.filename, java.nio.charset.StandardCharsets.UTF_8).build().toString())
+      .body(storage.get(e.storageKey));
+  }
 }
