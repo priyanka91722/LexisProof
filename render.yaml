@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: lexisproof-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - {key: DB_URL, sync: false}
+      - {key: DB_USER, sync: false}
+      - {key: DB_PASSWORD, sync: false}
+      - {key: JWT_SECRET, generateValue: true}
+      - {key: CORS_ORIGIN, sync: false}
+      - {key: S3_ENDPOINT, sync: false}
+      - {key: S3_REGION, sync: false}
+      - {key: S3_BUCKET, sync: false}
+      - {key: S3_ACCESS_KEY, sync: false}
+      - {key: S3_SECRET_KEY, sync: false}
+      - {key: GEMINI_API_KEY, sync: false}
+      - {key: GROQ_API_KEY, sync: false}

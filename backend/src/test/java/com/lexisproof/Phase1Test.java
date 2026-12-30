@@ -66,6 +66,9 @@ class Phase1Test {
     mvc.perform(post("/api/cases/"+id+"/analyze").header("Authorization",a)).andExpect(status().isOk());
     idle();
     assertEquals(1, jdbc.queryForObject("select count(*) from contradictions", Integer.class));
+    mvc.perform(get("/api/cases/"+id+"/search?q=saw").header("Authorization",a)).andExpect(status().isOk()).andExpect(jsonPath("$[0].filename").value("s.txt"));
+    mvc.perform(get("/api/cases/"+id+"/report").header("Authorization",a)).andExpect(status().isOk()).andExpect(content().contentType("application/pdf"));
+    mvc.perform(get("/api/cases/"+id+"/report").header("Authorization",b)).andExpect(status().isNotFound());
     assertThrows(Exception.class, () -> jdbc.update("delete from audit_log"));
   }
 }

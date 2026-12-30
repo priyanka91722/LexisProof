@@ -20,7 +20,7 @@ class SecurityConfig {
   org.springframework.security.web.SecurityFilterChain chain(org.springframework.security.config.annotation.web.builders.HttpSecurity http) throws Exception {
     return http.csrf(c -> c.disable()).cors(c -> {})
       .sessionManagement(s -> s.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
-      .authorizeHttpRequests(a -> a.requestMatchers("/api/auth/register","/api/auth/login","/error").permitAll()
+      .authorizeHttpRequests(a -> a.requestMatchers("/api/auth/register","/api/auth/login","/api/health","/error").permitAll()
         .requestMatchers("/api/admin/**").hasAuthority("ADMIN").anyRequest().authenticated())
       .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter()))).build();
   }
@@ -69,6 +69,8 @@ class AuthController {
     return token(u);
   }
   @GetMapping("/auth/me") Map<String,String> me(@AuthenticationPrincipal Jwt j) { return Map.of("id", j.getSubject(), "role", j.getClaimAsString("role")); }
+  @GetMapping("/health") String health() { return "ok"; }
+  @GetMapping("/admin/users") List<Map<String,Object>> all() { return users.findAll().stream().map(u -> Map.<String,Object>of("id",u.id,"email",u.email,"role",u.role)).toList(); }
   @PatchMapping("/admin/users/{id}") void role(@PathVariable UUID id, @RequestBody Map<String,String> body) {
     var role = body.get("role");
     if (role==null || !Set.of("ADMIN","LAWYER","VIEWER").contains(role)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown role");

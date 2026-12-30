@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, Case, Evidence } from "./api";
+import { Tools } from "./Tools";
 import { Media } from "./Media";
 import { Analysis } from "./Analysis";
 import "./index.css";
@@ -102,6 +103,7 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
           <button className="plain shrink-0">Share</button>
         </form>
       </>}
+      <Tools caseId={c.id} />
       <Status {...a} />
       {items?.length === 0 && <p>No evidence in this case yet.</p>}
       <ol className="space-y-2">

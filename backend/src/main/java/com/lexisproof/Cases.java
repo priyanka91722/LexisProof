@@ -17,7 +17,7 @@ interface CaseRepo extends JpaRepository<Case,UUID> {
   @org.springframework.data.jpa.repository.Query("select c from Case c where c.ownerId=?1 or c.id in (select m.caseId from Member m where m.userId=?1) order by c.createdAt desc")
   List<Case> visibleTo(UUID user);
 }
-interface Members extends JpaRepository<Member,UUID> { boolean existsByCaseIdAndUserId(UUID c, UUID u); }
+interface Members extends JpaRepository<Member,UUID> { boolean existsByCaseIdAndUserId(UUID c, UUID u); void deleteByCaseIdAndUserId(UUID c, UUID u); }
 
 @Component
 class Access {
@@ -52,6 +52,10 @@ class CaseController {
   }
   @PostMapping("/{id}/archive") @Transactional Case archive(@PathVariable UUID id, @AuthenticationPrincipal Jwt j) {
     var c = access.check(id,j,true); c.status="ARCHIVED"; audit.log(id, c.ownerId, "CASE_ARCHIVED", null); return cases.save(c);
+  }
+  @DeleteMapping("/{id}/members") @Transactional void unshare(@PathVariable UUID id, @RequestParam String email, @AuthenticationPrincipal Jwt j) {
+    var c = access.check(id,j,true);
+    users.findByEmail(email.toLowerCase(Locale.ROOT)).ifPresent(u -> { members.deleteByCaseIdAndUserId(id,u.id); audit.log(id, c.ownerId, "CASE_UNSHARED", u.email); });
   }
   @PostMapping("/{id}/members") @Transactional void share(@PathVariable UUID id, @RequestBody Map<String,String> body, @AuthenticationPrincipal Jwt j) {
     var c = access.check(id,j,true);
