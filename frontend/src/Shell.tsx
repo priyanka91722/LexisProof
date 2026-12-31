@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { api, Case } from "./api";
+import { Count, Donut } from "./Extras";
 
 export type View = "Dashboard" | "Cases" | "Users" | "Help";
 
@@ -43,14 +44,18 @@ export function Dashboard({ open, all }: { open: (c: Case) => void; all: () => v
   const active = list?.filter(c => c.status !== "ARCHIVED").length;
   return (
     <section className="space-y-6">
-      <h2 className="text-3xl">Dashboard</h2>
+      <div className="rounded-2xl bg-linear-to-br from-[#14213d] to-[#2c4270] p-6 text-[#fff] shadow-lg">
+        <h2 className="text-3xl text-[#fff]">{new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening"}</h2>
+        <p className="text-[#dbe2f1]">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+      </div>
       <p role="status" className="text-red-700">{error}</p>
       {!list && !error && <p>Loading… the server can take a minute to wake.</p>}
       {list && <>
         <dl className="grid gap-3 sm:grid-cols-3">
           {[["Total cases", list.length], ["Active", active], ["Archived", list.length - (active ?? 0)]].map(([label, n]) =>
-            <div key={label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><dt className="text-slate-500">{label}</dt><dd className="font-serif text-4xl text-ink">{n}</dd></div>)}
+            <div key={label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><dt className="text-slate-500">{label}</dt><dd className="font-serif text-4xl text-ink"><Count to={Number(n)} /></dd></div>)}
         </dl>
+        {list.length > 0 && <div className="flex items-center gap-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><Donut active={active ?? 0} total={list.length} /><p>{active} of {list.length} cases are active.</p></div>}
         <h3 className="text-xl">Recent cases</h3>
         {list.length === 0 && <p>No cases yet.</p>}
         <ul className="space-y-2">{list.slice(0, 5).map(c => <li key={c.id}><button className="plain flex w-full justify-between" onClick={() => open(c)}><span>{c.title}</span><span className="text-slate-500">{new Date((c as Case & { createdAt: string }).createdAt).toLocaleDateString()}</span></button></li>)}</ul>

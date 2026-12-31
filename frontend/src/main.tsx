@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, Case, Evidence } from "./api";
 import { Shell, Dashboard, Users, Help, View } from "./Shell";
+import { Overview, Hero } from "./Extras";
 import { Tools } from "./Tools";
 import { Media } from "./Media";
 import { Analysis } from "./Analysis";
@@ -77,6 +78,12 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
   const load = useCallback(() => a.run(async () => setItems(await (await api(`/cases/${c.id}/evidence`)).json())), [a.run, c.id]);
   useEffect(() => { load(); }, [load]);
 
+  const [over, setOver] = useState(false);
+  const upload = (files: File[]) => files.length && a.run(async () => {
+    try {
+      for (const file of files) { const data = new FormData(); data.append("file", file); await api(`/cases/${c.id}/evidence`, "POST", data); }
+    } finally { setItems(await (await api(`/cases/${c.id}/evidence`)).json()); }
+  });
   const download = (e: Evidence) => a.run(async () => {
     const url = URL.createObjectURL(await (await api(`/evidence/${e.id}/file`)).blob());
     const link = Object.assign(document.createElement("a"), { href: url, download: e.filename });
@@ -87,19 +94,19 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
     <section className="space-y-4">
       <button className="plain" onClick={back}>← All cases</button>
       <h2 className="text-3xl">{c.title}{c.status === "ARCHIVED" && " (archived)"}</h2>
+      <Overview caseId={c.id} />
       <nav className="flex gap-1 border-b border-slate-300" aria-label="Case sections">
         {["Evidence", "Findings", "Search and report"].map(t => <button key={t} aria-current={tab === t} onClick={() => setTab(t)}
           className={`rounded-none border-b-3 bg-transparent px-4 shadow-none hover:bg-white ${tab === t ? "border-brass text-ink" : "border-transparent text-slate-500"}`}>{t}</button>)}
       </nav>
       <div hidden={tab !== "Evidence"} className="space-y-4">
       {owner && c.status !== "ARCHIVED" && <>
-        <label className="block rounded-xl border-2 border-dashed border-slate-300 bg-white p-6 font-semibold text-ink">
+        <label onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+          onDrop={e => { e.preventDefault(); setOver(false); if (!a.busy) upload([...e.dataTransfer.files]); }}
+          className={`block rounded-xl border-2 border-dashed p-6 text-center font-semibold text-ink transition ${over ? "scale-[1.01] border-brass bg-amber-50" : "border-slate-300 bg-white"}`}>
           Add evidence (PDF, DOCX, TXT, JPG, PNG, MP3, WAV, up to 20 MB)
-          <input type="file" disabled={a.busy} accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.mp3,.wav" onChange={e => {
-            const input = e.target, file = input.files?.[0]; if (!file) return;
-            const data = new FormData(); data.append("file", file);
-            a.run(async () => { await api(`/cases/${c.id}/evidence`, "POST", data); input.value = ""; await load(); });
-          }} />
+          <input type="file" multiple disabled={a.busy} accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.mp3,.wav" onChange={e => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
+          <span className="mt-2 block text-sm font-normal text-slate-500">Or drag files here.</span>
         </label>
         <form className="flex flex-wrap gap-2" onSubmit={e => { const f = field(e); a.run(async () =>
           setCase(await (await api(`/cases/${c.id}`, "PATCH", { ...f, description: c.description })).json())); }}>
@@ -118,7 +125,7 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
       {items?.length === 0 && <p>No evidence in this case yet.</p>}
       <ol className="space-y-2">
         {items?.map((e, i) => <li key={e.id} className="border-l-4 border-l-brass bg-white p-5">
-          <p className="font-semibold">Exhibit {i + 1}: <span className="break-all">{e.filename}</span></p>
+          <p className="font-semibold"><span aria-hidden>{["MP3", "WAV"].includes(e.type) ? "🎧" : ["JPG", "PNG"].includes(e.type) ? "🖼️" : "📄"} </span>Exhibit {i + 1}: <span className="break-all">{e.filename}</span></p>
           <p className="break-all text-sm text-slate-600">{e.type}, {Math.ceil(e.size / 1024)} KB, SHA-256 {e.sha256}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button className="plain" onClick={() => download(e)}>Download</button>
@@ -151,7 +158,7 @@ function App() {
   const show = (c: Case) => { setView("Cases"); setOpen(c); };
   return (
     <Shell view={view} go={go} role={claims?.role ?? ""} signOut={() => { sessionStorage.clear(); setToken(null); go("Dashboard"); }}>
-      {!claims ? <Login done={() => setToken(sessionStorage.getItem("token"))} />
+      {!claims ? <div className="grid items-center gap-6 lg:grid-cols-2"><Hero /><Login done={() => setToken(sessionStorage.getItem("token"))} /></div>
         : view === "Dashboard" ? <Dashboard open={show} all={() => go("Cases")} />
         : view === "Users" ? <Users />
         : view === "Help" ? <Help />
