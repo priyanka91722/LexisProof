@@ -47,9 +47,19 @@ export function Overview({ caseId }: { caseId: string }) {
   );
 }
 
+function Typing({ words }: { words: string[] }) {
+  const [step, setStep] = useState(0);
+  useEffect(() => { const t = setInterval(() => setStep(s => s + 1), 90); return () => clearInterval(t); }, []);
+  // each word is typed, then held for a short pause before the next
+  let left = step % words.reduce((sum, w) => sum + w.length + 18, 0);
+  const word = words.find(w => { if (left < w.length + 18) return true; left -= w.length + 18; return false; }) ?? words[0];
+  return <span className="text-[#f2cf85]">{word.slice(0, left + 1)}<span className="animate-pulse">|</span></span>;
+}
+
 export const Hero = () => (
-  <div className="rounded-2xl bg-linear-to-br from-[#14213d] to-[#2c4270] p-8 text-[#fff] shadow-xl">
+  <div className="aurora rounded-2xl p-8 text-[#fff] shadow-xl">
     <p className="font-serif text-3xl leading-tight">Every finding, traced to its source.</p>
+    <p className="mt-2 min-h-8 text-lg" aria-label="Documents, scans, audio and images">Built for <Typing words={["documents.", "scanned pages.", "audio statements.", "images."]} /></p>
     <ul className="mt-6 space-y-3 text-[#dbe2f1]">
       {["📄 Read documents, scans and audio", "⚖️ Compare witness statements side by side", "🕒 Build a timeline from sourced facts", "🔐 Check file integrity with SHA-256"].map(t => <li key={t}>{t}</li>)}
     </ul>

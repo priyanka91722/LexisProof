@@ -39,3 +39,18 @@ main section, main form.rise { animation: rise .35s ease-out both; }
 main ul > li > button.plain { transition: transform .15s, box-shadow .15s; }
 main ul > li > button.plain:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(0 0 0 / .12); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* soft glow that follows the mouse, no trail */
+.glow { position: fixed; top: -200px; left: -200px; width: 400px; height: 400px; pointer-events: none; z-index: 50; border-radius: 50%; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(circle, rgb(212 165 80 / .2), transparent 65%); }
+.spot { position: relative; }
+.spot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(220px circle at var(--x, 50%) var(--y, 50%), rgb(212 165 80 / .22), transparent 70%); }
+.spot:hover::after { opacity: 1; }
+.spot:hover { border-color: var(--color-brass); }
+button:not(:disabled):active { transform: scale(.97); }
+@keyframes drift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+.aurora { background: linear-gradient(120deg, #14213d, #2c4270, #5b4a2a, #14213d); background-size: 300% 300%; animation: drift 12s ease infinite; }
+main ul > li, main ol > li, main dl > div { animation: rise .4s ease-out both; }
+:is(ul, ol, dl) > :nth-child(2) { animation-delay: .07s; }
+:is(ul, ol, dl) > :nth-child(3) { animation-delay: .14s; }
+:is(ul, ol, dl) > :nth-child(n+4) { animation-delay: .2s; }

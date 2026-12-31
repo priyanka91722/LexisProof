@@ -44,7 +44,7 @@ export function Dashboard({ open, all }: { open: (c: Case) => void; all: () => v
   const active = list?.filter(c => c.status !== "ARCHIVED").length;
   return (
     <section className="space-y-6">
-      <div className="rounded-2xl bg-linear-to-br from-[#14213d] to-[#2c4270] p-6 text-[#fff] shadow-lg">
+      <div className="aurora rounded-2xl p-6 text-[#fff] shadow-lg">
         <h2 className="text-3xl text-[#fff]">{new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening"}</h2>
         <p className="text-[#dbe2f1]">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
       </div>

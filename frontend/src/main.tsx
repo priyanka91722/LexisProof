@@ -7,6 +7,8 @@ import { Tools } from "./Tools";
 import { Media } from "./Media";
 import { Analysis } from "./Analysis";
 import "./index.css";
+import { startEffects } from "./effects";
+startEffects();
 
 /** Runs an action and tracks its busy and error state. */
 function useAction() {
