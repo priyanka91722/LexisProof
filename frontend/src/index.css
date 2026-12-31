@@ -20,3 +20,16 @@
   --color-slate-500: #9aa6c0; --color-slate-600: #b3bdd3; --color-slate-700: #cbd3e5; --color-slate-800: #e2e7f2;
   --color-amber-50: #2a2a33; --color-amber-100: #33301f; --color-red-700: #ff8f8f;
 }
+body { overflow-wrap: anywhere; }
+button, input:not([type="checkbox"]), select { min-height: 44px; }
+input, textarea, select { font-size: max(16px, 1em); min-width: 0; }
+button, nav button { overflow-wrap: normal; }
+main { min-width: 0; padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+img { max-width: 100%; height: auto; }
+@media (max-width: 640px) {
+  main form.flex { flex-direction: column; }
+  main form.flex > * { width: 100%; max-width: none; }
+  main nav { overflow-x: auto; }
+  main nav button { flex: none; }
+  input[type="file"] { width: 100%; }
+}

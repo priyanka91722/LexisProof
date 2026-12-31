@@ -80,7 +80,7 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
   const download = (e: Evidence) => a.run(async () => {
     const url = URL.createObjectURL(await (await api(`/evidence/${e.id}/file`)).blob());
     const link = Object.assign(document.createElement("a"), { href: url, download: e.filename });
-    link.click(); URL.revokeObjectURL(url);
+    link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
   });
 
   return (

@@ -22,7 +22,7 @@ export function Tools({ caseId }: { caseId: string }) {
       <button className="plain" onClick={() => run(async () => {
         const url = URL.createObjectURL(await (await api(`/cases/${caseId}/report`)).blob());
         Object.assign(document.createElement("a"), { href: url, download: "case-report.pdf" }).click();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
       })}>Download PDF report</button>
       <p role="status">{message}</p>
       {hits?.length === 0 && <p>Nothing matched.</p>}
