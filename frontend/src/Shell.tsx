@@ -15,6 +15,12 @@ export function Shell({ view, go, role, signOut, children }: { view: View; go: (
   }, [dark]);
   const items: View[] = role === "ADMIN" ? ["Dashboard", "Cases", "Users", "Help"] : ["Dashboard", "Cases", "Help"];
   const item = "rounded-lg bg-transparent px-3 py-2 text-left shadow-none hover:bg-[#24355c] ";
+  if (!role) return (
+    <main className="relative min-h-dvh">
+      {children}
+      <button className="plain absolute top-3 right-3" onClick={() => setDark(!dark)}>{dark ? "☀️ Light" : "🌙 Dark"}</button>
+    </main>
+  );
   return (
     <div className="min-h-screen md:flex">
       <aside className="flex flex-wrap items-center gap-2 bg-[#14213d] p-3 text-[#fff] md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch md:p-4">

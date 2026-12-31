@@ -57,10 +57,11 @@ function Typing({ words }: { words: string[] }) {
 }
 
 export const Hero = () => (
-  <div className="aurora rounded-2xl p-8 text-[#fff] shadow-xl">
-    <p className="font-serif text-3xl leading-tight">Every finding, traced to its source.</p>
+  <div className="aurora flex flex-col justify-center p-8 text-[#fff] lg:px-16">
+    <p className="mb-10 font-serif text-2xl">Lexis<span className="text-[#d4a550]">Proof</span></p>
+    <p className="font-serif text-3xl leading-tight lg:text-5xl">Every finding, traced to its source.</p>
     <p className="mt-2 min-h-8 text-lg" aria-label="Documents, scans, audio and images">Built for <Typing words={["documents.", "scanned pages.", "audio statements.", "images."]} /></p>
-    <ul className="mt-6 space-y-3 text-[#dbe2f1]">
+    <ul className="mt-8 space-y-4 text-lg text-[#dbe2f1]">
       {["📄 Read documents, scans and audio", "⚖️ Compare witness statements side by side", "🕒 Build a timeline from sourced facts", "🔐 Check file integrity with SHA-256"].map(t => <li key={t}>{t}</li>)}
     </ul>
   </div>

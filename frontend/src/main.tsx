@@ -160,7 +160,13 @@ function App() {
   const show = (c: Case) => { setView("Cases"); setOpen(c); };
   return (
     <Shell view={view} go={go} role={claims?.role ?? ""} signOut={() => { sessionStorage.clear(); setToken(null); go("Dashboard"); }}>
-      {!claims ? <div className="grid items-center gap-6 lg:grid-cols-2"><Hero /><Login done={() => setToken(sessionStorage.getItem("token"))} /></div>
+      {!claims ? <div className="grid min-h-dvh lg:grid-cols-2">
+          <Hero />
+          <div className="flex flex-col justify-center gap-6 px-4 py-16">
+            <Login done={() => setToken(sessionStorage.getItem("token"))} />
+            <p className="mx-auto max-w-md text-center text-sm text-slate-500">Demo system. Use synthetic files only, never real case files. It assists review and does not decide authenticity, admissibility or guilt.</p>
+          </div>
+        </div>
         : view === "Dashboard" ? <Dashboard open={show} all={() => go("Cases")} />
         : view === "Users" ? <Users />
         : view === "Help" ? <Help />
