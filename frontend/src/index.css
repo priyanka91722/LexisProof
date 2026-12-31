@@ -13,3 +13,10 @@
   article, ul > li.bg-white, ol > li.bg-white, p.bg-white { @apply rounded-xl border border-slate-200 shadow-sm; }
   :focus-visible { @apply outline-2 outline-offset-2 outline-brass; }
 }
+:root.dark {
+  color-scheme: dark;
+  --color-paper: #0d1321; --color-white: #172033; --color-ink: #e8ecf5; --color-brass: #d4a550;
+  --color-slate-50: #1d2840; --color-slate-200: #2a3654; --color-slate-300: #3a486b;
+  --color-slate-500: #9aa6c0; --color-slate-600: #b3bdd3; --color-slate-700: #cbd3e5; --color-slate-800: #e2e7f2;
+  --color-amber-50: #2a2a33; --color-amber-100: #33301f; --color-red-700: #ff8f8f;
+}

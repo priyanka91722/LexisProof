@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, Case, Evidence } from "./api";
+import { Shell, Dashboard, Users, Help, View } from "./Shell";
 import { Tools } from "./Tools";
 import { Media } from "./Media";
 import { Analysis } from "./Analysis";
@@ -42,6 +43,7 @@ function Login({ done }: { done: () => void }) {
 
 function Cases({ open }: { open: (c: Case) => void }) {
   const [list, setList] = useState<Case[]>();
+  const [query, setQuery] = useState("");
   const a = useAction();
   const load = useCallback(() => a.run(async () => setList(await (await api("/cases")).json())), [a.run]);
   useEffect(() => { load(); }, [load]);
@@ -55,8 +57,9 @@ function Cases({ open }: { open: (c: Case) => void }) {
       </form>
       <Status {...a} />
       {list?.length === 0 && <p className="rounded-xl border-2 border-dashed border-slate-300 p-8 text-center text-slate-500">No cases yet. Name your first one above.</p>}
+      <input type="search" aria-label="Filter cases" placeholder="Filter by title…" value={query} onChange={e => setQuery(e.target.value)} />
       <ul className="grid gap-3 sm:grid-cols-2">
-        {list?.map(c => <li key={c.id}><button className="plain flex h-full w-full items-center justify-between gap-3 rounded-xl border-l-4 border-l-brass p-5 text-left" onClick={() => open(c)}>
+        {list?.filter(c => c.title.toLowerCase().includes(query.toLowerCase())).map(c => <li key={c.id}><button className="plain flex h-full w-full items-center justify-between gap-3 rounded-xl border-l-4 border-l-brass p-5 text-left" onClick={() => open(c)}>
           <span><span className="block font-serif text-lg">{c.title}</span><span className="text-sm font-normal text-slate-500">{c.status === "ARCHIVED" ? "Archived" : "Active"}</span></span>
           <span className="text-brass">Open →</span></button></li>)}
       </ul>
@@ -141,23 +144,20 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem("token"));
+  const [view, setView] = useState<View>("Dashboard");
   const [open, setOpen] = useState<Case>();
-  const me = token ? JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub as string : "";
+  const claims = token ? JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as { sub: string; role: string } : undefined;
+  const go = (v: View) => { setOpen(undefined); setView(v); };
+  const show = (c: Case) => { setView("Cases"); setOpen(c); };
   return (
-    <>
-      <header className="border-b-4 border-brass bg-ink text-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4">
-          <div><h1 className="font-serif text-2xl">LexisProof</h1><p className="text-sm text-slate-300">Evidence analysis</p></div>
-          {token && <button className="plain" onClick={() => { sessionStorage.clear(); setToken(null); setOpen(undefined); }}>Sign out</button>}
-        </div>
-      </header>
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-      {!token ? <Login done={() => setToken(sessionStorage.getItem("token"))} />
-        : open ? <CaseView initial={open} me={me} back={() => setOpen(undefined)} />
+    <Shell view={view} go={go} role={claims?.role ?? ""} signOut={() => { sessionStorage.clear(); setToken(null); go("Dashboard"); }}>
+      {!claims ? <Login done={() => setToken(sessionStorage.getItem("token"))} />
+        : view === "Dashboard" ? <Dashboard open={show} all={() => go("Cases")} />
+        : view === "Users" ? <Users />
+        : view === "Help" ? <Help />
+        : open ? <CaseView key={open.id} initial={open} me={claims.sub} back={() => setOpen(undefined)} />
         : <Cases open={setOpen} />}
-        <p className="border-t border-slate-300 pt-4 text-center text-sm text-slate-500">Demo system. Use synthetic files only, never real case files. It assists review and does not decide authenticity, admissibility or guilt.</p>
-      </main>
-    </>
+    </Shell>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
