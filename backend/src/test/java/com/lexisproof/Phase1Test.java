@@ -69,6 +69,7 @@ class Phase1Test {
     mvc.perform(get("/api/cases/"+id+"/search?q=saw").header("Authorization",a)).andExpect(status().isOk()).andExpect(jsonPath("$[0].filename").value("s.txt"));
     mvc.perform(get("/api/cases/"+id+"/report").header("Authorization",a)).andExpect(status().isOk()).andExpect(content().contentType("application/pdf"));
     mvc.perform(get("/api/cases/"+id+"/report").header("Authorization",b)).andExpect(status().isNotFound());
+    mvc.perform(get("/api/cases/"+id+"/audit").header("Authorization",a)).andExpect(status().isOk()).andExpect(jsonPath("$.intact").value(true));
     assertThrows(Exception.class, () -> jdbc.update("delete from audit_log"));
   }
 }
