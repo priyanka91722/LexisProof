@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import { api, Case, Evidence } from "./api";
 import { Shell, Dashboard, Users, Help, View } from "./Shell";
 import { Overview, Hero } from "./Extras";
-import { People, Custody } from "./Insights";
 import { Tools } from "./Tools";
 import { Media } from "./Media";
 import { Analysis } from "./Analysis";
@@ -96,8 +95,8 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
       <button className="plain" onClick={back}>← All cases</button>
       <h2 className="text-3xl">{c.title}{c.status === "ARCHIVED" && " (archived)"}</h2>
       <Overview caseId={c.id} />
-      <nav className="flex gap-1 overflow-x-auto border-b border-slate-300" aria-label="Case sections">
-        {["Evidence", "Findings", "People and places", "Chain of custody", "Search and report"].map(t => <button key={t} aria-current={tab === t} onClick={() => setTab(t)}
+      <nav className="flex gap-1 border-b border-slate-300" aria-label="Case sections">
+        {["Evidence", "Findings", "Search and report"].map(t => <button key={t} aria-current={tab === t} onClick={() => setTab(t)}
           className={`rounded-none border-b-3 bg-transparent px-4 shadow-none hover:bg-white ${tab === t ? "border-brass text-ink" : "border-transparent text-slate-500"}`}>{t}</button>)}
       </nav>
       <div hidden={tab !== "Evidence"} className="space-y-4">
@@ -145,8 +144,6 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
       </ol>
       </div>
       <div hidden={tab !== "Findings"}><Analysis caseId={c.id} owner={owner} /></div>
-      {tab === "People and places" && <People caseId={c.id} />}
-      {tab === "Chain of custody" && <Custody caseId={c.id} />}
       <div hidden={tab !== "Search and report"}><Tools caseId={c.id} /></div>
     </section>
   );

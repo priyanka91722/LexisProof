@@ -15,21 +15,6 @@ class ReportController {
   private final JdbcTemplate db; private final Access access; private final Audit audit;
   ReportController(JdbcTemplate d, Access a, Audit au) { db=d; access=a; audit=au; }
 
-  /** This case's custody log, plus a recheck of the whole hash chain. */
-  @GetMapping("/audit") Map<String,Object> log(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-    access.check(id,jwt,false);
-    var previous = new String[]{""}; var intact = new boolean[]{true}; var entries = new ArrayList<Map<String,Object>>();
-    db.query("select a.*, u.email from audit_log a left join users u on u.id=a.user_id order by a.id", (org.springframework.jdbc.core.RowCallbackHandler) r -> {
-      var at = r.getTimestamp("at").toInstant(); var caseId = r.getObject("case_id", UUID.class);
-      var expected = Audit.sha256((previous[0]+"|"+caseId+"|"+r.getObject("user_id", UUID.class)+"|"+r.getString("action")+"|"+r.getString("detail")+"|"+at).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-      if (!previous[0].equals(r.getString("prev_hash")) || !expected.equals(r.getString("hash"))) intact[0] = false;
-      previous[0] = r.getString("hash");
-      if (id.equals(caseId)) entries.add(Map.of("at", at.toString(), "action", r.getString("action"), "detail", Objects.toString(r.getString("detail"), ""), "by", Objects.toString(r.getString("email"), "unknown"), "hash", r.getString("hash")));
-    });
-    Collections.reverse(entries);
-    return Map.of("intact", intact[0], "entries", entries);
-  }
-
   @GetMapping("/search") List<Map<String,Object>> search(@PathVariable UUID id, @RequestParam String q, @AuthenticationPrincipal Jwt jwt) {
     access.check(id,jwt,false);
     return db.queryForList("""
