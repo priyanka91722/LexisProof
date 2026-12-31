@@ -25,11 +25,12 @@ function Login({ done }: { done: () => void }) {
   const [isNew, setNew] = useState(false);
   const a = useAction();
   return (
-    <form className="mx-auto max-w-sm space-y-3" onSubmit={e => { const f = field(e); a.run(async () => {
+    <form className="mx-auto max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-8 shadow-lg" onSubmit={e => { const f = field(e); a.run(async () => {
       const r = await (await api(isNew ? "/auth/register" : "/auth/login", "POST", f)).json();
       sessionStorage.setItem("token", r.token); done();
     }); }}>
-      <h2 className="text-xl font-semibold">{isNew ? "Create account" : "Sign in"}</h2>
+      <h2 className="text-2xl">{isNew ? "Create your account" : "Welcome back"}</h2>
+      <p className="text-slate-500">Review evidence with every finding traced to its source.</p>
       <label className="block">Email<input name="email" type="email" required /></label>
       <label className="block">Password<input name="password" type="password" minLength={8} required /></label>
       <button disabled={a.busy}>{isNew ? "Create account" : "Sign in"}</button>{" "}
@@ -46,17 +47,18 @@ function Cases({ open }: { open: (c: Case) => void }) {
   useEffect(() => { load(); }, [load]);
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-semibold">Your cases</h2>
+      <h2 className="text-3xl">Your cases</h2>
       <form className="flex gap-2" onSubmit={e => { const form = e.currentTarget, f = field(e); a.run(async () => {
         await api("/cases", "POST", f); form.reset(); await load(); }); }}>
         <input name="title" required aria-label="Case title" placeholder="Case title" />
         <button className="shrink-0" disabled={a.busy}>Create case</button>
       </form>
       <Status {...a} />
-      {list?.length === 0 && <p>No cases yet. Create one to start adding evidence.</p>}
-      <ul className="divide-y divide-slate-300 bg-white">
-        {list?.map(c => <li key={c.id}><button className="plain flex w-full justify-between border-0" onClick={() => open(c)}>
-          <span>{c.title}</span><span className="text-slate-500">{c.status === "ARCHIVED" ? "Archived" : ""}</span></button></li>)}
+      {list?.length === 0 && <p className="rounded-xl border-2 border-dashed border-slate-300 p-8 text-center text-slate-500">No cases yet. Name your first one above.</p>}
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {list?.map(c => <li key={c.id}><button className="plain flex h-full w-full items-center justify-between gap-3 rounded-xl border-l-4 border-l-brass p-5 text-left" onClick={() => open(c)}>
+          <span><span className="block font-serif text-lg">{c.title}</span><span className="text-sm font-normal text-slate-500">{c.status === "ARCHIVED" ? "Archived" : "Active"}</span></span>
+          <span className="text-brass">Open →</span></button></li>)}
       </ul>
     </section>
   );
@@ -68,6 +70,7 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
   const [checks, setChecks] = useState<Record<string, string>>({});
   const a = useAction();
   const owner = c.ownerId === me;
+  const [tab, setTab] = useState("Evidence");
   const load = useCallback(() => a.run(async () => setItems(await (await api(`/cases/${c.id}/evidence`)).json())), [a.run, c.id]);
   useEffect(() => { load(); }, [load]);
 
@@ -79,10 +82,15 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
 
   return (
     <section className="space-y-4">
-      <button className="plain" onClick={back}>Back to cases</button>
-      <h2 className="text-2xl font-semibold">{c.title}{c.status === "ARCHIVED" && " (archived)"}</h2>
+      <button className="plain" onClick={back}>← All cases</button>
+      <h2 className="text-3xl">{c.title}{c.status === "ARCHIVED" && " (archived)"}</h2>
+      <nav className="flex gap-1 border-b border-slate-300" aria-label="Case sections">
+        {["Evidence", "Findings", "Search and report"].map(t => <button key={t} aria-current={tab === t} onClick={() => setTab(t)}
+          className={`rounded-none border-b-3 bg-transparent px-4 shadow-none hover:bg-white ${tab === t ? "border-brass text-ink" : "border-transparent text-slate-500"}`}>{t}</button>)}
+      </nav>
+      <div hidden={tab !== "Evidence"} className="space-y-4">
       {owner && c.status !== "ARCHIVED" && <>
-        <label className="block border-2 border-dashed border-slate-400 bg-white p-4">
+        <label className="block rounded-xl border-2 border-dashed border-slate-300 bg-white p-6 font-semibold text-ink">
           Add evidence (PDF, DOCX, TXT, JPG, PNG, MP3, WAV, up to 20 MB)
           <input type="file" disabled={a.busy} accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.mp3,.wav" onChange={e => {
             const input = e.target, file = input.files?.[0]; if (!file) return;
@@ -103,11 +111,10 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
           <button className="plain shrink-0">Share</button>
         </form>
       </>}
-      <Tools caseId={c.id} />
       <Status {...a} />
       {items?.length === 0 && <p>No evidence in this case yet.</p>}
       <ol className="space-y-2">
-        {items?.map((e, i) => <li key={e.id} className="border-l-8 border-amber-400 bg-white p-3">
+        {items?.map((e, i) => <li key={e.id} className="border-l-4 border-l-brass bg-white p-5">
           <p className="font-semibold">Exhibit {i + 1}: <span className="break-all">{e.filename}</span></p>
           <p className="break-all text-sm text-slate-600">{e.type}, {Math.ceil(e.size / 1024)} KB, SHA-256 {e.sha256}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -125,7 +132,9 @@ function CaseView({ initial, me, back }: { initial: Case; me: string; back: () =
           <Media id={e.id} type={e.type} owner={owner} />
         </li>)}
       </ol>
-      <Analysis caseId={c.id} owner={owner} />
+      </div>
+      <div hidden={tab !== "Findings"}><Analysis caseId={c.id} owner={owner} /></div>
+      <div hidden={tab !== "Search and report"}><Tools caseId={c.id} /></div>
     </section>
   );
 }
@@ -135,16 +144,20 @@ function App() {
   const [open, setOpen] = useState<Case>();
   const me = token ? JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub as string : "";
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-4">
-      <header className="flex items-center justify-between border-b-4 border-blue-950 pb-2">
-        <h1 className="font-serif text-3xl">LexisProof</h1>
-        {token && <button className="plain" onClick={() => { sessionStorage.clear(); setToken(null); setOpen(undefined); }}>Sign out</button>}
+    <>
+      <header className="border-b-4 border-brass bg-ink text-white">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4">
+          <div><h1 className="font-serif text-2xl">LexisProof</h1><p className="text-sm text-slate-300">Evidence analysis</p></div>
+          {token && <button className="plain" onClick={() => { sessionStorage.clear(); setToken(null); setOpen(undefined); }}>Sign out</button>}
+        </div>
       </header>
-      <p className="bg-amber-100 p-2 text-sm">Demo system. Use synthetic files only, never real case files. It assists review and does not decide authenticity, admissibility or guilt.</p>
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8">
       {!token ? <Login done={() => setToken(sessionStorage.getItem("token"))} />
         : open ? <CaseView initial={open} me={me} back={() => setOpen(undefined)} />
         : <Cases open={setOpen} />}
-    </main>
+        <p className="border-t border-slate-300 pt-4 text-center text-sm text-slate-500">Demo system. Use synthetic files only, never real case files. It assists review and does not decide authenticity, admissibility or guilt.</p>
+      </main>
+    </>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

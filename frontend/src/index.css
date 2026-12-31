@@ -1,6 +1,15 @@
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:wght@600&display=swap");
 @import "tailwindcss";
-body { @apply bg-slate-100 text-slate-900; }
-input, textarea { @apply w-full rounded border border-slate-400 bg-white px-3 py-2; }
-button { @apply rounded bg-blue-950 px-4 py-2 text-white disabled:opacity-50; }
-button.plain { @apply border border-slate-400 bg-white text-slate-900; }
-:focus-visible { @apply outline-2 outline-offset-2 outline-amber-500; }
+@theme { --font-sans: "Source Sans 3", system-ui, sans-serif; --font-serif: "Source Serif 4", Georgia, serif; --color-ink: #14213d; --color-brass: #a87b2f; --color-paper: #f6f5f1; }
+@layer base {
+  body { @apply bg-paper font-sans text-[17px] text-slate-800 antialiased; }
+  h2, h3 { @apply font-serif text-ink; }
+  input, textarea { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 shadow-sm; }
+  input[type="checkbox"] { @apply h-4 w-4 accent-ink shadow-none; }
+  input[type="file"] { @apply mt-3 cursor-pointer border-0 bg-transparent p-0 shadow-none file:mr-3 file:rounded-lg file:border-0 file:bg-ink file:px-4 file:py-2 file:text-white; }
+  button { @apply cursor-pointer rounded-lg bg-ink px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-ink/85 disabled:cursor-default disabled:opacity-50; }
+  button.plain { @apply border border-slate-300 bg-white text-ink hover:border-brass hover:bg-amber-50; }
+  blockquote { @apply my-2 rounded-r-md bg-slate-50 py-1 italic; }
+  article, ul > li.bg-white, ol > li.bg-white, p.bg-white { @apply rounded-xl border border-slate-200 shadow-sm; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brass; }
+}
