@@ -3,7 +3,7 @@
 AI-assisted evidence analysis. It helps a person review evidence and never decides guilt, authenticity or admissibility.
 **Use synthetic files only. Do not upload real case files.**
 
-Live link: not deployed yet.
+API: https://lexisproof-api.onrender.com (free hosting, so the first request can take a while).
 
 ## Problem
 Checking statements, documents, images and audio by hand is slow, and contradictions get missed.
@@ -23,7 +23,7 @@ flowchart LR
 Stack: Java 21, Spring Boot, Spring Security, JPA, Spring AI, Flyway, Tika, PDFBox, Tess4J, React, TypeScript, Tailwind.
 
 ## Local setup
-Set the variables below, then `docker build -t lexisproof ./backend` and `docker run --env-file .env -p 8080:8080 lexisproof`.
+The app is configured through the environment variables below. With them in `.env`, run `docker build -t lexisproof ./backend` and `docker run --env-file .env -p 8080:8080 lexisproof`.
 Frontend: `cd frontend && npm ci && npm run dev`.
 
 | Variable | Value |
@@ -47,13 +47,7 @@ Frontend: `cd frontend && npm ci && npm run dev`.
 `cd backend && mvn verify` (needs Java 21 and Docker). AI services are replaced by test stand-ins.
 
 ## Deployment
-1. Neon: create a database and use the direct (not pooled) connection details.
-2. Supabase: create a private bucket, enable S3 access and copy the endpoint, region and keys.
-3. Render: New > Blueprint, pick this repo, fill in the variables.
-4. Vercel: import the repo with root directory `frontend`, set `VITE_API_URL`.
-5. Put the Vercel address in `CORS_ORIGIN` on Render.
-
-To make an Admin: `update users set role='ADMIN' where email='you@example.com';`
+The React app is hosted on Vercel and the Spring Boot API (Docker) on Render, in Singapore. Data is in Neon Postgres and uploaded files are in a private Supabase Storage bucket. `render.yaml` describes the API service.
 
 ## Sample case
 See [sample-case](sample-case/README.md).
