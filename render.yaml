@@ -4,7 +4,6 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    region: singapore
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
