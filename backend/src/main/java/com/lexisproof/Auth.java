@@ -42,7 +42,7 @@ class SecurityConfig {
   @org.springframework.context.annotation.Bean
   org.springframework.security.crypto.password.PasswordEncoder passwords() { return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(); }
   @org.springframework.context.annotation.Bean
-  org.springframework.web.cors.CorsConfigurationSource cors(@org.springframework.beans.factory.annotation.Value("${app.cors-origin}") String origin) {
+  org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource(@org.springframework.beans.factory.annotation.Value("${app.cors-origin}") String origin) {
     var c = new org.springframework.web.cors.CorsConfiguration();
     c.setAllowedOrigins(List.of(origin)); c.setAllowedMethods(List.of("*")); c.setAllowedHeaders(List.of("*"));
     var src = new org.springframework.web.cors.UrlBasedCorsConfigurationSource(); src.registerCorsConfiguration("/**", c); return src;
